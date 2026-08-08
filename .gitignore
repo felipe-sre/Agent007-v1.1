@@ -1,0 +1,14 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pdf
+.DS_Store
+.idea/
+.vscode/
+curriculos_gerados/
+dossies_vagas/
+cartas_apresentacao/
+master_profile.json
+vagas_processadas.json
