@@ -7,8 +7,9 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+Thumbs.db
 curriculos_gerados/
 dossies_vagas/
 cartas_apresentacao/
-master_profile.json
 vagas_processadas.json
+*.log

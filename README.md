@@ -1,8 +1,10 @@
 # Agente Autônomo de Vagas, Auto-Apply e Otimização de CV (AI-Driven ATS)
 
-Agente autônomo em **Python 3.10+** desenvolvido para buscar, filtrar, analisar e aplicar automaticamente para vagas de Tecnologia no Brasil (com foco em **DEVOPS, SRE, PYTHON, ANALISTA DE INFRAESTRUTURA, CLOUD ENGINEER, PLATFORM ENGINEER**).
+Agente autônomo em Python 3.10+ desenvolvido para buscar, filtrar, analisar e aplicar automaticamente para vagas de Tecnologia no Brasil com foco estrito em SRE, DEVOPS, ANALISTA DE INFRAESTRUTURA, CLOUD ENGINEER e PLATFORM ENGINEER (níveis Júnior e Pleno).
 
-O sistema utiliza a API da **Groq** (`llama-3.3-70b-versatile`) para calcular o score de aderência ATS (Match %), gerar currículos customizados em PDF via **ReportLab**, criar dossiês de preparação para entrevista e cartas de apresentação, enviando candidaturas automáticas por e-mail, registrando todo o histórico no **Supabase** (PostgreSQL) e fornecendo uma interface interativa completa via **Bot no Telegram**.
+A versão v1.1 introduz o Gerenciamento Dinâmico de Perfil via Telegram, eliminando a necessidade do arquivo local estático master_profile.json. O usuário cadastra e atualiza suas informações profissionais interativamente pelo bot do Telegram, armazenando tudo no Supabase (PostgreSQL).
+
+O sistema utiliza a API da Groq (llama-3.3-70b-versatile) para calcular o score de aderência ATS (Match %), gerar currículos customizados em PDF via ReportLab, criar dossiês de preparação para entrevista e cartas de apresentação, enviando candidaturas automáticas por e-mail quando identificados e-mails diretos de RH.
 
 ---
 
@@ -26,13 +28,11 @@ agente-vagaas/
 │   ├── tailor.py
 │   └── telegram_bot.py
 ├── scratch/
-│   ├── test_full_scraper.py
 │   ├── test_queries.py
 │   └── test_scraper.py
 ├── .env
 ├── .gitignore
 ├── main.py
-├── master_profile.json
 ├── README.md
 ├── requirements.txt
 ├── schema_supabase.sql
@@ -42,35 +42,45 @@ agente-vagaas/
 
 ---
 
-## Principais Funcionalidades
+## Principais Funcionalidades da v1.1
 
-### Fonte de Coleta (Gratuita e Otimizada)
-1. **Google Jobs (SerpAPI Otimizada)**: Pesquisas direcionadas por tecnologia (`DevOps`, `SRE`, `Analista de Infraestrutura`, `DevSecOps`). Indexa automaticamente portais como **Remotar**, **Gupy**, **Catho**, **InfoJobs**, **LinkedIn**, **WhatJobs** e portais de empresas.
-2. **Programathor**: Scraper direto do portal de vagas tech no Brasil (**0 consumo de cota**).
-3. **Fóruns & Comunidades Dev no GitHub**: Coleta em tempo real via API REST nos maiores repositórios de TI do Brasil (**0 consumo de cota**):
-   - `backend-br/vagas` (Backend / Microserviços / Java / Python / COBOL / Node)
-   - `frontendbr/vagas` (Frontend / Fullstack / Web)
-   - `react-brasil/vagas` (React / Fullstack / Node)
-   - `qa-brasil/vagas` (QA / Automação / Testes)
-   - `androiddevbr/vagas` (Mobile Android)
-   - `phpdevbr/vagas` (Backend PHP/Fullstack)
-   - `flutterbr/vagas` (Mobile Flutter)
-   - `vuejs-br/vagas` (Frontend/Fullstack Vue.js)
-4. **Feeds RSS Tech**: Varredura contínua em feeds de vagas remotas (RemoteOK, WeWorkRemotely, Remotive, Jobspress, WorkingNomads).
-
----
-
-### Regra de Veracidade (Zero Mentiras / Zero Alucinação)
-- **Fonte Única da Verdade (`master_profile.json`)**: O gerador de currículos e cartas de apresentação é estritamente limitado ao histórico factual do candidato.
-- **Bloqueio Factual de Ferramentas**: É terminantemente proibida a invenção de ferramentas ou linguagens inexistentes no perfil mestre (ex: *Cypress, Playwright, Selenium, RestAssured, React Native, Angular, Kubernetes* nunca são inseridos no currículo).
-- **Higienização em Camadas (Python Post-Processing)**: Em `modules/tailor.py` e `modules/pdf_generator.py`, qualquer habilidade sugerida pela IA que não esteja presente no conjunto de competências reais do candidato é sumariamente descartada pelo código antes da geração do PDF.
+### Cadastro e Gestão Dinâmica de Perfil
+- **Interactive Bot Handler (`/cadastrar_perfil`)**: Conduz um assistente passo a passo pelo Telegram para capturar todos os dados do candidato:
+  - Dados Pessoais & Contato (`Cidade, Estado | Telefone | E-mail`)
+  - Resumo Profissional
+  - Experiências Profissionais (com repetição interativa)
+  - Certificações
+  - Projetos Técnicos Destacados (título e lista de tópicos/conquistas)
+  - Formação Acadêmica (com repetição interativa)
+  - Habilidades Técnicas agrupadas por categorias (`IaC & Nuvem: AWS, Terraform; Containers: Docker, K8s`)
+  - Idiomas e Níveis
+  - Competências Comportamentais (Soft Skills)
+- **Persistência Centralizada**: Salva todos os dados na tabela `perfil_usuario` do Supabase via `TELEGRAM_CHAT_ID`, servindo como única fonte da verdade para o pipeline.
 
 ---
 
-### Deep Scraping & Auto-Apply Inteligente
-- **Deep Scraping de Contatos**: Investiga o HTML da página oficial da vaga para extrair e-mails diretos de recrutadores (`recrutamento@`, `rh@`, `vagas@`, `talent@`).
-- **Auto-Apply por E-mail**: Se o e-mail de RH for identificado, o robô dispara a candidatura **100% no automático**, anexando o PDF `CV_[Nome]_[Empresa].pdf` e enviando uma cópia de confirmação para o e-mail do próprio candidato.
-- **Gestão de Limpeza**: Deleta os PDFs e arquivos temporários do disco local após a notificação, mantendo a cópia e o histórico salvos 100% no Supabase.
+### Gerador de PDF ATS-Friendly Customizável
+- **Formatador ATS Otimizado**: Estruturado estritamente segundo as melhores práticas para leitura por robôs de recrutamento (cabeçalho centralizado, títulos de seções em caixa alta, espaçamentos padronizados e bullets limpos).
+- **Suporte a Layout Dinâmico**: Permite injeção de configurações visuais (como alteração de cor primária e temas de seção) salvas diretamente no perfil do usuário.
+
+---
+
+### Fonte de Coleta Multi-Canal
+1. **Google Jobs (SerpAPI)**: Pesquisas direcionadas por tecnologia (`SRE`, `DevOps`, `Analista de Infraestrutura`, `Cloud Engineer`, `Platform Engineer`). Indexa automaticamente portais como **Gupy**, **Catho**, **Glassdoor**, **LinkedIn**, **WhatJobs**, entre outros.
+2. **Programathor**: Scraper direto da seção `/jobs-devops` (**0 consumo de cota**).
+3. **Fóruns & Comunidades Dev no GitHub**: Coleta em tempo real via API REST nos principais repositórios de vagas (`DevOps-Brasil/Vagas`, `backend-br/vagas`).
+4. **Feeds RSS Tech**: Varredura contínua em feeds de vagas remotas.
+
+---
+
+### Regra de Veracidade Absoluta (Zero Alucinações)
+- **Bloqueio Factual**: O gerador de currículos e cartas é limitado estritamente às competências cadastradas no perfil do candidato no Supabase. Ferramentas ou linguagens inexistentes no perfil (ex: *Cypress, Playwright, Selenium, Angular, PHP, COBOL*) são bloqueadas e sanitizadas antes da construção do PDF.
+
+---
+
+### Deep Scraping & Auto-Apply por E-mail
+- **Varredura Profunda de Contatos**: Inspeciona a página oficial da vaga em busca de e-mails diretos de recrutadores (`recrutamento@`, `rh@`, `vagas@`).
+- **Auto-Apply Automático**: Encontra o e-mail de RH e dispara a candidatura instantaneamente via SMTP (Gmail), anexando o PDF gerado (`CV_[Nome]_[Empresa].pdf`) e notificando o usuário com cópia no Telegram.
 
 ---
 
@@ -78,13 +88,13 @@ agente-vagaas/
 
 - **Aprovados**:
   - **Localização**: 100% Remoto (Home Office / Remote em qualquer lugar do Brasil) OU Híbrido/Presencial localizado **estritamente no Estado do Rio de Janeiro (RJ)**.
-  - **Cargos**: COBOL, Mainframe, Automação / n8n / Low-code / No-code / Vibe Code (**Júnior, Trainee ou Pleno**); Analista de Sistemas, Java, Python (**Júnior / Trainee / Estágio**).
+  - **Cargos**: SRE, DevOps, Analista de Infraestrutura, Cloud Engineer e Platform Engineer (**Júnior, Trainee ou Pleno**).
   - **Candidatura**: 100% Gratuita.
 - **Descartados**:
   - **Localização Incompatível**: 100% de descarte de vagas presenciais ou híbridas fora do RJ (ex: São Paulo, Barueri, Alphaville, Belo Horizonte, Curitiba, Porto Alegre, Brasília, etc.).
   - **Sites Pagos / Paywall VIP**: Portais com cobrança *"Seja VIP"* ou cadastro pago (ex: Bebee, TrabalhaES).
   - **Vagas Afirmativas Restritas**: Anúncios exclusivos para públicos específicos aos quais você não pertence (*Elas in Tech*, *Women in Tech*, *Exclusiva PCD*).
-  - **Tecnologias Fora do Escopo**: PHP, Mobile / Flutter, .NET, C++, Firmware, TOTVS Protheus.
+  - **Tecnologias Fora do Escopo**: PHP, Mobile / Flutter, C++, Firmware.
   - **Áreas Fora do Escopo**: Suporte Técnico, Helpdesk, Engenharia de Dados, Vendas, Comercial, Marketing, RH.
   - **Senioridade Alta**: Níveis *Sênior, Sr, Lead, Principal, Architect, Especialista*.
 
@@ -159,100 +169,25 @@ GRANT ALL ON public.vagas TO anon, authenticated, service_role;
 GRANT ALL ON public.vagas_processadas TO anon, authenticated, service_role;
 GRANT ALL ON public.curriculos_gerados TO anon, authenticated, service_role;
 GRANT ALL ON public.prep_dossies TO anon, authenticated, service_role;
+
+-- 7. Permissões de Leitura e Escrita
+ALTER TABLE public.perfil_usuario DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vagas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vagas_processadas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.curriculos_gerados DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.prep_dossies DISABLE ROW LEVEL SECURITY;
+
+GRANT ALL ON public.perfil_usuario TO anon, authenticated, service_role;
+GRANT ALL ON public.vagas TO anon, authenticated, service_role;
+GRANT ALL ON public.vagas_processadas TO anon, authenticated, service_role;
+GRANT ALL ON public.curriculos_gerados TO anon, authenticated, service_role;
+GRANT ALL ON public.prep_dossies TO anon, authenticated, service_role;
 ```
 
 
 ---
 
-## Modelo do Perfil (`master_profile.sample.json`)
-
-Por conter dados pessoais sensíveis (como telefone, e-mail, histórico profissional e links), o arquivo **`master_profile.json`** está presente no `.gitignore` e **NÃO é commitado no repositório**.
-
-Para uso local, crie o arquivo `master_profile.json` na raiz do projeto utilizando a estrutura base abaixo:
-
-```json
-{
-  "nome": "Seu Nome Completo",
-  "cargo_atual": "Seu Cargo Atual / Área de Atuação",
-  "localizacao": "Cidade, Estado",
-  "contato": {
-    "email": "seu_email@exemplo.com",
-    "phone": "5521999999999",
-    "linkedin": "https://linkedin.com/in/seu_perfil",
-    "github": "https://github.com/seu_usuario"
-  },
-  "cargos_alvo": [
-    "Cargo Alvo 1",
-    "Cargo Alvo 2",
-    "Cargo Alvo 3"
-  ],
-  "modalidades_aceitas": [
-    "Remoto",
-    "Híbrido (Sua Cidade)"
-  ],
-  "resumo_profissional": "Resumo factual do seu perfil profissional, descrevendo suas principais experiências e competências...",
-  "habilidades_tecnicas": {
-    "linguagens": ["Python", "JavaScript", "Java"],
-    "bancos_de_dados": ["Postgres", "Supabase", "Redis"],
-    "ia_e_automacao": ["n8n", "OpenAI API", "Groq API"],
-    "devops_e_infra": ["Docker", "Linux", "Git", "GitHub"],
-    "mainframe_e_alm": [],
-    "gestao_e_metodologias": ["Scrum", "Kanban", "Jira"]
-  },
-  "experiencias": [
-    {
-      "empresa": "Nome da Empresa",
-      "cargo": "Seu Cargo",
-      "periodo": "01/2024 - Atual",
-      "detalhes": [
-        "Descrição detalhada da atividade ou conquista 1.",
-        "Descrição detalhada da atividade ou conquista 2."
-      ],
-      "tecnologias": ["Tecnologia1", "Tecnologia2"]
-    }
-  ],
-  "formacao": [
-    {
-      "curso": "Nome do Curso / Graduação",
-      "instituicao": "Nome da Instituição de Ensino",
-      "conclusao": "MM/AAAA"
-    }
-  ],
-  "idiomas": [
-    {
-      "idioma": "Português",
-      "nivel": "Nativo"
-    },
-    {
-      "idioma": "Inglês",
-      "nivel": "Intermediário"
-    }
-  ],
-  "soft_skills": [
-    "Atenção aos Detalhes",
-    "Resolução de Problemas",
-    "Trabalho em Equipe"
-  ]
-}
-```
-
----
-
-## Configuração no GitHub Secrets & Variables
-
-Para que as automações no **GitHub Actions** funcionem na nuvem sem expor seus dados pessoais:
-
-1. Acesse o seu repositório no GitHub.
-2. Vá em **Settings** ➔ **Secrets and variables** ➔ **Actions**.
-3. Em **Repository secrets**, clique no botão **New repository secret**.
-4. Preencha os campos:
-   - **Name**: `MASTER_PROFILE_JSON`
-   - **Secret**: cole o conteúdo JSON completo do seu `master_profile.json` (formatado).
-5. Clique em **Add secret**.
-
----
-
-## Variáveis de Ambiente (`.env`)
+## Variáveis de Ambiente (`.env` & GitHub Secrets)
 
 Crie o arquivo `.env` na raiz do projeto (e cadastre as mesmas chaves em **GitHub Settings ➔ Secrets ➔ Actions**):
 
@@ -272,22 +207,29 @@ TELEGRAM_CHAT_ID=seu_chat_id_telegram
 
 ## Comandos Interativos do Telegram
 
-Interaja com o robô em tempo real enviando os comandos:
+Interaja com o agente diretamente pelo aplicativo do Telegram:
 
-- **`/relatorio`**: Exibe o relatório sob demanda (`[RELATÓRIO SOB DEMANDA - /relatorio]`).
-- **`/status`**: Exibe a cota ao vivo da SerpAPI e estatísticas de vagas do Supabase.
-- **`/buscar`**: Dispara uma varredura completa por novas vagas na web.
+- **`/cadastrar_perfil`**: Inicia o assistente interativo para cadastrar ou atualizar seu perfil profissional dinâmico no Supabase.
+
+- **`/status`**: Exibe estatísticas de vagas do banco e cota ao vivo de pesquisas na SerpAPI.
+
+- **`/relatorio`**: Exibe o resumo de desempenho do dia (Daily Digest).
+
+- **`/buscar`**: Dispara uma varredura completa por novas vagas na web imediatamente.
+
 - **`/ajuda`**: Exibe o menu com todos os comandos disponíveis.
+
+- **`/cancelar`**: Cancela o fluxo de cadastro do perfil a qualquer momento.
 
 ---
 
 ## Disparos Automáticos Agendados (CI/CD)
 
-| Automação | Cron | Horário (BRT) | Descrição |
+| Automação | Cron (UTC) | Horário (BRT) | Descrição |
 | :--- | :--- | :--- | :--- |
-| **Varredura & Auto-Apply** | `0 1,11,13,15,17,19,21,23 * * *` | 8x ao dia (08h, 10h, 12h, 14h, 16h, 18h, 20h, 22h) | Varre a web, filtra, gera CV/Dossiê/Carta, faz Auto-Apply e notifica no Telegram. |
-| **Relatório Diário** | `0 23 * * *` | Diariamente às 20:00 | Envia o Digest Diário com a marca visual `🤖 [RELATÓRIO DIÁRIO AUTOMÁTICO]`. |
-| **Relatório Semanal** | `0 12 * * 0` | Todo domingo às 12:00 | Envia o relatório semanal de Analytics por **E-mail** e **Telegram**. |
+| **Varredura & Auto-Apply** | `0 14,22 * * *` | 2x ao dia (11:00 e 19:00) | Varre a web, filtra vagas de SRE/DevOps, gera CV/Dossiê/Carta, executa Auto-Apply e notifica no Telegram. |
+| **Relatório Diário** | `0 23 * * *` | Diariamente às 20:00 | Envia o Digest Diário automatizado no Telegram. |
+| **Relatório Semanal** | `0 12 * * 0` | Todo domingo às 12:00 | Envia o relatório de métricas semanal por E-mail e Telegram. |
 
 ---
 
@@ -305,13 +247,16 @@ Interaja com o robô em tempo real enviando os comandos:
 
 1. **Clone o repositório:**
    ```bash
-   git clone https://github.com/GTNFelipe/agente-vagaas.git
+   git clone https://github.com/felipe-sre/Agent007-v1.1.git
    cd agente-vagaas
    ```
 
 2. **Crie e ative um ambiente virtual Python:**
    ```bash
    python -m venv .venv
+   # PowerShell:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   .\.venv\Scripts\Activate.ps1
    # Windows:
    .venv\Scripts\activate
    # Linux/macOS:
@@ -323,12 +268,12 @@ Interaja com o robô em tempo real enviando os comandos:
    pip install -r requirements.txt
    ```
 
-4. **Execute uma busca completa de vagas:**
-   ```bash
-   python main.py
-   ```
-
-5. **Inicie o Bot Interativo do Telegram:**
+4. **Inicie o Bot do Telegram e cadastre seu perfil:**
    ```bash
    python modules/telegram_bot.py
+   ```
+
+5. **Execute uma busca completa de vagas:**
+   ```bash
+   python main.py
    ```
