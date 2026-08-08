@@ -17,6 +17,7 @@ def adaptar_curriculo(descricao_vaga: str, perfil_json: dict) -> dict:
     """
     Usa a API da Groq para analisar a vaga e adequar o perfil profissional base de SRE/DevOps/Infra,
     gerando também a carta de apresentação e o dossiê de preparação para entrevista.
+    Suporta perfil dinâmico v1.1 (Telegram/Supabase).
     """
     api_key = os.getenv("GROQ_API_KEY")
 
@@ -78,15 +79,24 @@ def adaptar_curriculo(descricao_vaga: str, perfil_json: dict) -> dict:
     # Monta a lista completa de skills factuais do perfil mestre para validação
     skills_factuais = set()
     hab_dict = perfil_json.get("habilidades_tecnicas", {})
-    for cat in hab_dict.values():
-        if isinstance(cat, list):
-            for item in cat:
-                skills_factuais.add(item.lower().strip())
+    if isinstance(hab_dict, dict):
+        for cat in hab_dict.values():
+            if isinstance(cat, list):
+                for item in cat:
+                    skills_factuais.add(str(item).lower().strip())
+            elif isinstance(cat, str):
+                skills_factuais.add(cat.lower().strip())
+    elif isinstance(hab_dict, list):
+        for item in hab_dict:
+            skills_factuais.add(str(item).lower().strip())
 
-    # Adiciona tecnologias de experiências
+    # Adiciona tecnologias de experiências (suporte seguro a str e dict)
     for exp in perfil_json.get("experiencias", []):
-        for tech in exp.get("tecnologias", []):
-            skills_factuais.add(tech.lower().strip())
+        if isinstance(exp, dict):
+            for tech in exp.get("tecnologias", []):
+                skills_factuais.add(str(tech).lower().strip())
+        elif isinstance(exp, str):
+            skills_factuais.add(exp.lower().strip())
 
     for tentativa in range(1, max_tentativas + 1):
         try:
@@ -98,14 +108,12 @@ def adaptar_curriculo(descricao_vaga: str, perfil_json: dict) -> dict:
             )
             resultado = json.loads(response.choices[0].message.content)
 
-            # Remove qualquer habilidade alucinada que não exista no master_profile.json
+            # Remove qualquer habilidade alucinada que não exista no perfil
             hab_raw = resultado.get("habilidades_destacadas", [])
             hab_validas = []
             for item in hab_raw:
                 item_str = str(item).strip()
-                # Valida se contém termos autorizados do perfil
                 if any(skill in item_str.lower() for skill in skills_factuais) or len(hab_validas) < 3:
-                    # Remove alucinações conhecidas de dev puro/QA se não estiverem no perfil
                     alucinacoes_bloqueadas = ["cypress", "playwright", "selenium", "restassured", "angular", "vue", "react native", "cobol", "jcl"]
                     if not any(aluc in item_str.lower() for aluc in alucinacoes_bloqueadas if not any(aluc in sf for sf in skills_factuais)):
                         hab_validas.append(item_str)
@@ -128,53 +136,45 @@ def adaptar_curriculo(descricao_vaga: str, perfil_json: dict) -> dict:
 
 def _fallback_adaptacao(perfil_json: dict, descricao_vaga: str) -> dict:
     """Retorna uma estrutura fallback factual alinhada ao perfil de SRE/DevOps/Infra para testes locais."""
-    nome_candidato = perfil_json.get("nome", "Luis Felipe Santana Gomes")
+    nome_candidato = perfil_json.get("nome", "Candidato")
     return {
         "match_score": 88,
-        "justificativa_match": "Forte correspondência técnica em SRE, automação com Terraform/Ansible, observabilidade (Prometheus/Grafana) e gestão de ambientes em nuvem (AWS/GCP).",
+        "justificativa_match": "Forte correspondência técnica em SRE, automação com Terraform/Ansible, observabilidade e gestão de ambientes em nuvem.",
         "resumo_adaptado": perfil_json.get(
             "resumo_profissional",
-            "Profissional de TI com experiência prática em infraestrutura, automação e monitoramento de sistemas. Atuo como SRE em ambiente de produção, com forte base em troubleshooting, sistemas Linux e provisionamento em nuvem."
+            "Profissional de TI com experiência prática em infraestrutura, automação e monitoramento de sistemas. Atuo em sustentação de ambientes, sistemas Linux e provisionamento em nuvem."
         ),
         "habilidades_destacadas": [
-            "SRE & Observabilidade (Prometheus, Grafana, Loki, CloudWatch)",
-            "Infraestrutura como Código - IaC (Terraform & Ansible)",
-            "Cloud & Containers (AWS, GCP, Docker, Kubernetes/GKE)",
-            "CI/CD & Automação (GitHub Actions, Bitbucket Pipelines, Python, Shell Script)",
-            "Sistemas Linux, Redes TCP/IP & Troubleshooting"
+            "SRE & Observabilidade",
+            "Infraestrutura como Código - IaC",
+            "Cloud & Containers",
+            "CI/CD & Automação",
+            "Sistemas Linux & Troubleshooting"
         ],
         "cover_letter": (
             f"Prezado(a) Recrutador(a),\n\n"
-            f"Tenho grande interesse na oportunidade. Atuo como Engenheiro de Confiabilidade de Sistemas (SRE) e Administrador de Infraestrutura, com sólida experiência no suporte e manutenção de ambientes de produção em nuvem (AWS e GCP), automação via Terraform e Ansible, e implementação de stacks completas de observabilidade com Prometheus e Grafana.\n\n"
-            f"Tenho facilidade para atuar em resolução de incidentes, criação de pipelines CI/CD automatizados e definição de métricas de confiabilidade (SLIs/SLOs).\n\n"
+            f"Tenho grande interesse na oportunidade. Atuo na área de TI com foco em infraestrutura, automação e sustentação de ambientes de produção em nuvem.\n\n"
             f"Fico à disposição para agendarmos uma conversa e detalhar como minha vivência técnica pode agregar valor ao time.\n\n"
             f"Atenciosamente,\n{nome_candidato}"
         ),
         "dossie_entrevista": {
             "pontos_fortes": [
-                "Atuação prática como SRE em ambiente de produção com AWS, Linux, Prometheus e Grafana.",
-                "Provisionamento 100% via Infraestrutura como Código (IaC) com Terraform e Ansible.",
-                "Criação e manutenção de pipelines CI/CD automatizados (GitHub Actions e Bitbucket Pipelines)."
+                "Atuação prática em ambientes de produção com Linux e Nuvem.",
+                "Automação e gerenciamento de infraestrutura.",
+                "Monitoramento e solução de problemas."
             ],
             "perguntas_provaveis": [
                 {
                     "pergunta": "Como você aborda a implementação de observabilidade e monitoramento proativo?",
-                    "resposta_sugerida": "Estruturo stacks com Prometheus, Grafana e Loki para coleta de métricas e logs estruturados, definindo SLIs e SLOs críticos para identificar anomalias antes que impactem o usuário final."
-                },
-                {
-                    "pergunta": "Qual é a sua experiência com Infraestrutura como Código (IaC) e automação de deploys?",
-                    "resposta_sugerida": "Utilizo Terraform para provisionamento declarativo em nuvem (AWS e GCP) e Ansible para automação de configurações e gerenciamento de servidores, integrando tudo a pipelines CI/CD no GitHub Actions e Bitbucket Pipelines."
+                    "resposta_sugerida": "Uso métricas e logs estruturados para acompanhar a saúde dos serviços e antecipar falhas de produção."
                 }
             ],
             "perguntas_para_recrutador": [
-                "Qual é a stack atual de observabilidade e a maturidade da cultura SRE na equipe?",
-                "Como são estruturados os fluxos de deploy CI/CD e o gerenciamento de incidentes no dia a dia?"
+                "Qual é a stack atual da equipe e como gerenciam os deploys?"
             ],
             "pitch_elevador": (
-                "Sou Engenheiro de Confiabilidade de Sistemas (SRE) e Administrador de Infraestrutura. "
-                "Tenho experiência prática na sustentação de ambientes de produção em nuvem (AWS e GCP), "
-                "automação com Terraform, Ansible e Python, além da implementação de monitoramento proativo "
-                "com Prometheus e Grafana para garantir alta disponibilidade e SLOs do negócio."
+                "Sou profissional focado em infraestrutura, automação e confiabilidade de sistemas, "
+                "com experiência na sustentação de ambientes em nuvem e monitoramento."
             )
         }
     }

@@ -85,7 +85,27 @@ def main():
             continue
 
         print(f"\n[VAGA] Analisando: {titulo} - {vaga.get('empresa')}")
-        analise = adaptar_curriculo(vaga.get("descricao", titulo), perfil_base)
+        
+        # Chama a IA para adaptação do perfil
+        analise_raw = adaptar_curriculo(vaga.get("descricao", titulo), perfil_base)
+        
+        # Tratamento de resiliência: Garante formato de dicionário Python
+        analise = {}
+        if isinstance(analise_raw, str):
+            try:
+                analise = json.loads(analise_raw)
+            except Exception:
+                analise = {
+                    "match_score": 0,
+                    "justificativa_match": f"Falha ao interpretar retorno da IA: {analise_raw[:100]}...",
+                    "resumo_adaptado": perfil_base.get("resumo_profissional", ""),
+                    "habilidades_destacadas": []
+                }
+        elif isinstance(analise_raw, dict):
+            analise = analise_raw
+        else:
+            analise = {"match_score": 0, "justificativa_match": "Retorno inválido da análise da IA"}
+
         match_score = analise.get("match_score", 0)
         print(f"[SCORE] Score de Match: {match_score}%")
 
@@ -108,7 +128,7 @@ def main():
 
             email_recrutador = extrair_email_texto(vaga.get("descricao", ""))
             
-            # Se não encontrou e-mail no resumo e NÃO é do LinkedIn -> Executa SCRAPING PROFUND
+            # Se não encontrou e-mail no resumo e NÃO é do LinkedIn -> Executa SCRAPING PROFUNDO
             if not email_recrutador and vaga.get("link") and "linkedin.com" not in vaga.get("link"):
                 print(f"[DEEP SCRAPING] Investigando e-mail de RH na página original: {vaga.get('link')}...")
                 email_recrutador = extrair_email_profundo(vaga.get("link"))

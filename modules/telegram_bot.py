@@ -229,6 +229,7 @@ async def comando_ajuda(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 Comandos disponíveis:
 📝 /cadastrar_perfil - Inicia o assistente para cadastrar/atualizar seu perfil profissional dinâmico.
+❌ /excluir_perfil - Exclui um perfil do banco de dados.
 📊 /status - Exibe estatísticas de vagas e cota ao vivo da SerpAPI.
 📅 /relatorio - Exibe o resumo de desempenho do dia de hoje (Daily Digest).
 ⚡ /buscar - Dispara uma busca de vagas imediatamente na web.
