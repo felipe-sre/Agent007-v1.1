@@ -30,6 +30,7 @@ load_dotenv()
 
 
 def carregar_perfil_dinamico(supabase_client) -> tuple[dict, dict]:
+    """Busca o perfil dinâmico e o design cadastrados pelo usuário no Supabase."""
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not chat_id:
         raise ValueError("TELEGRAM_CHAT_ID não definido nas variáveis de ambiente.")
@@ -39,7 +40,10 @@ def carregar_perfil_dinamico(supabase_client) -> tuple[dict, dict]:
         registro = res.data[0]
         return registro["dados_perfil"], registro.get("design_config", {})
     
-    raise FileNotFoundError(f"Nenhum perfil cadastrado no Supabase para o Chat ID {chat_id}.")
+    raise FileNotFoundError(
+        f"Nenhum perfil cadastrado no Supabase para o Chat ID {chat_id}. "
+        "Envie /cadastrar_perfil no Telegram primeiro!"
+    )
 
 
 def extrair_email_texto(texto: str) -> str:
@@ -49,8 +53,10 @@ def extrair_email_texto(texto: str) -> str:
 
 def main():
     print("[INÍCIO] Executando Agente de Vagas & Candidatura Autônoma (SRE / DevOps / Infra)...")
+
+    supabase_client = inicializar_supabase()
     
-    perfil_base = carregar_perfil_base()
+    perfil_base, design_config = carregar_perfil_dinamico(supabase_client)
     cargos_alvo = perfil_base.get("cargos_alvo", [
         "Engenheiro de Confiabilidade de Sistemas (SRE)",
         "Engenheiro DevOps",
@@ -58,7 +64,6 @@ def main():
         "Cloud Engineer",
         "Platform Engineer"
     ])
-    supabase_client = inicializar_supabase()
 
     vagas_encontradas = coletar_vagas_todas_fontes(cargos_alvo)
 
