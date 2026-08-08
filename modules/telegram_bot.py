@@ -528,5 +528,83 @@ def escutar_comandos():
     app.run_polling()
 
 
+def enviar_mensagem_telegram(chat_id: str, texto: str) -> bool:
+    """Envia uma mensagem síncrona via HTTP API do Telegram."""
+    if not TELEGRAM_TOKEN or not chat_id:
+        print("[TELEGRAM] TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID não configurados.")
+        return False
+    
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": texto,
+        "parse_mode": "HTML"
+    }
+    try:
+        resp = requests.post(url, json=payload, timeout=10)
+        return resp.status_code == 200
+    except Exception as e:
+        print(f"[ERRO ENVIAR TELEGRAM] {e}")
+        return False
+
+
+def gerar_relatorio_diario_telegram(automatico: bool = True) -> str:
+    """Gera a string formatada do relatório diário (Daily Digest)."""
+    from datetime import datetime, timezone, timedelta
+    fuso_brt = timezone(timedelta(hours=-3))
+    agora_brt = datetime.now(fuso_brt)
+    data_brt_str = agora_brt.strftime("%d/%m/%Y às %H:%M")
+
+    inicio_dia_brt = agora_brt.replace(hour=0, minute=0, second=0, microsecond=0)
+    inicio_utc_str = inicio_dia_brt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    total_proc_hoje = 0
+    qualificadas_hoje = 0
+    auto_applies_hoje = 0
+    fonte_dados = "Supabase 🟢"
+
+    supabase = inicializar_supabase()
+    if supabase:
+        try:
+            res_proc = supabase.table("vagas_processadas").select("id, status_candidatura, created_at").gte("created_at", inicio_utc_str).execute()
+            proc_hoje = res_proc.data or []
+            total_proc_hoje = len(proc_hoje)
+            auto_applies_hoje = sum(1 for item in proc_hoje if item.get("status_candidatura") == "candidatado_auto")
+
+            res_vagas = supabase.table("vagas").select("id, created_at").gte("created_at", inicio_utc_str).execute()
+            qualificadas_hoje = len(res_vagas.data or [])
+        except Exception as e:
+            print(f"[AVISO RELATORIO] Erro ao consultar Supabase: {e}")
+            supabase = None
+
+    if not supabase:
+        fonte_dados = "Base Local 🟠"
+        local_file = "vagas_processadas.json"
+        if os.path.exists(local_file):
+            try:
+                import json
+                with open(local_file, "r", encoding="utf-8") as f:
+                    local_data = json.load(f)
+                    total_proc_hoje = len(local_data)
+                    qualificadas_hoje = sum(1 for item in local_data if item.get("match_score", 0) >= 80)
+            except Exception:
+                pass
+
+    info_serp = consultar_uso_serpapi()
+    usadas = info_serp.get("usadas", "N/A")
+    limite = info_serp.get("limite", 250)
+
+    titulo = "🤖 <b>[DAILY DIGEST AUTOMÁTICO]</b>" if automatico else "⚡ <b>[RELATÓRIO SOB DEMANDA]</b>"
+
+    return f"""{titulo}
+📅 <b>Emitido em:</b> {data_brt_str} (<i>{fonte_dados}</i>)
+
+🔍 <b>Vagas Analisadas Hoje:</b> {total_proc_hoje}
+🎯 <b>Vagas Qualificadas Hoje (Match >= 80%):</b> {qualificadas_hoje}
+🤖 <b>Candidaturas Automáticas (Auto-Applies):</b> {auto_applies_hoje}
+
+💳 <b>[COTA SERPAPI AO VIVO]</b>
+• <b>Pesquisas Usadas Este Mês:</b> {usadas} / {limite}"""
+
 if __name__ == "__main__":
     escutar_comandos()
