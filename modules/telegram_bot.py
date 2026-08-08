@@ -466,6 +466,18 @@ async def cancelar_cadastro(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("❌ Cadastro de perfil cancelado.", reply_markup=ReplyKeyboardRemove())
     return ConversationHandler.END
 
+async def comando_excluir_perfil(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = str(update.effective_chat.id)
+    if chat_id != TELEGRAM_CHAT_ID:
+        return
+
+    supabase = inicializar_supabase()
+    if supabase:
+        try:
+            supabase.table("perfil_usuario").delete().eq("telegram_chat_id", chat_id).execute()
+            await update.message.reply_text("🗑️ <b>Seu perfil foi removido com sucesso do Supabase!</b>", parse_mode="HTML")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Erro ao excluir perfil: {e}", parse_mode="HTML")
 
 # EXECUÇÃO DO BOT PRINCIPAL
 
@@ -510,6 +522,7 @@ def escutar_comandos():
     app.add_handler(CommandHandler("status", comando_status))
     app.add_handler(CommandHandler("relatorio", comando_relatorio))
     app.add_handler(CommandHandler("buscar", comando_buscar))
+    app.add_handler(CommandHandler("excluir_perfil", comando_excluir_perfil))
 
     app.run_polling()
 

@@ -5,3 +5,4 @@ python-dotenv
 requests
 beautifulsoup4
 google-search-results
+python-telegram-bot>=20.0

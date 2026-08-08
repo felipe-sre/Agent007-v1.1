@@ -209,6 +209,8 @@ TELEGRAM_CHAT_ID=seu_chat_id_telegram
 
 Interaja com o agente diretamente pelo aplicativo do Telegram:
 
+- **`/start`**: Inicia o diálogo com o agente.
+
 - **`/cadastrar_perfil`**: Inicia o assistente interativo para cadastrar ou atualizar seu perfil profissional dinâmico no Supabase.
 
 - **`/status`**: Exibe estatísticas de vagas do banco e cota ao vivo de pesquisas na SerpAPI.
