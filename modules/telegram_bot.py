@@ -296,7 +296,7 @@ async def exp_pergunta(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.message.text.lower() == "sim":
         await update.message.reply_text(
             "Envie a Experiência Profissional no formato:\n"
-            "<code>Empresa - Cargo | Mê/Ano - Mê/Ano | Descrição breve das atividades...</code>",
+            "<code>Empresa - Cargo | Mês/Ano - Mês/Ano | Descrição breve das atividades...</code>",
             parse_mode="HTML",
             reply_markup=ReplyKeyboardRemove()
         )

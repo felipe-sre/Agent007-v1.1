@@ -97,22 +97,19 @@ def main():
             nome_candidato_clean = (re.sub(r'[^\w\-_]', '_', str(perfil_base.get("nome", "Candidato"))).strip("_")[:30]) or "Candidato"
             nome_arquivo_pdf = f"CV_{nome_candidato_clean}_{clean_empresa}.pdf"
             caminho_pdf = os.path.join(pasta_cvs, nome_arquivo_pdf)
-            gerar_pdf_curriculo(perfil_base, analise, output_filename=caminho_pdf)
+            gerar_pdf_curriculo(perfil_base, analise, output_filename=caminho_pdf, design_config=design_config)
 
             caminho_dossie = gerar_dossie_vaga(vaga, analise)
-
             caminho_carta = gerar_arquivo_carta_apresentacao(vaga, analise, perfil_base)
 
             vaga_id = salvar_vaga_base(supabase_client, vaga, match_score, status="QUALIFICADA")
-
             salvar_curriculo_gerado(supabase_client, vaga_id, caminho_pdf, analise)
-
             salvar_dossie_entrevista(supabase_client, vaga_id, analise)
 
             email_recrutador = extrair_email_texto(vaga.get("descricao", ""))
             
-            # Se não encontrou e-mail no resumo -> Executa o SCRAPING PROFUNDO na página web oficial da vaga
-            if not email_recrutador and vaga.get("link"):
+            # Se não encontrou e-mail no resumo e NÃO é do LinkedIn -> Executa SCRAPING PROFUND
+            if not email_recrutador and vaga.get("link") and "linkedin.com" not in vaga.get("link"):
                 print(f"[DEEP SCRAPING] Investigando e-mail de RH na página original: {vaga.get('link')}...")
                 email_recrutador = extrair_email_profundo(vaga.get("link"))
 
@@ -137,7 +134,7 @@ def main():
 
             salvar_vaga_processada(supabase_client, vaga, analise, status_candidatura=status_envio)
 
-            # Limpeza automática: Deleta os arquivos temporários após envio (mantendo salvos 100% no Supabase)
+            # Limpeza automática de arquivos temporários locais
             for temp_file in [caminho_pdf, caminho_dossie, caminho_carta]:
                 if temp_file and os.path.exists(temp_file):
                     try:
@@ -148,7 +145,7 @@ def main():
             print(f"[INFO] Vaga descartada (Score {match_score}% < 80%).")
             salvar_vaga_processada(supabase_client, vaga, analise, status_candidatura="descartado")
 
-        time.sleep(20)
+        time.sleep(15)
 
     print("\n[SUCESSO] Execução completa finalizada com sucesso!")
 
