@@ -76,7 +76,7 @@ def adaptar_curriculo(descricao_vaga: str, perfil_json: dict) -> dict:
     max_tentativas = 3
     tempo_espera = 15
 
-    # Monta a lista completa de skills factuais do perfil mestre para validação
+    # Monta a lista completa de skills factuais do perfil pra validação
     skills_factuais = set()
     hab_dict = perfil_json.get("habilidades_tecnicas", {})
     if isinstance(hab_dict, dict):

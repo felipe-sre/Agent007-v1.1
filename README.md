@@ -2,7 +2,7 @@
 
 Agente autônomo em Python 3.10+ desenvolvido para buscar, filtrar, analisar e aplicar automaticamente para vagas de Tecnologia no Brasil com foco estrito em SRE, DEVOPS, ANALISTA DE INFRAESTRUTURA, CLOUD ENGINEER e PLATFORM ENGINEER (níveis Júnior e Pleno).
 
-A versão v1.1 introduz o Gerenciamento Dinâmico de Perfil via Telegram, eliminando a necessidade do arquivo local estático master_profile.json. O usuário cadastra e atualiza suas informações profissionais interativamente pelo bot do Telegram, armazenando tudo no Supabase (PostgreSQL).
+A versão **v1.2** expande as fontes de coleta com o **LinkedIn Guest Mode Scraper**, introduz suporte à hospedagem 24/7 na **Oracle Cloud Infrastructure (OCI)** via serviço `systemd` e aumenta a resiliência no parsing e tratamento do perfil dinâmico em todo o pipeline.
 
 O sistema utiliza a API da Groq (llama-3.3-70b-versatile) para calcular o score de aderência ATS (Match %), gerar currículos customizados em PDF via ReportLab, criar dossiês de preparação para entrevista e cartas de apresentação, enviando candidaturas automáticas por e-mail quando identificados e-mails diretos de RH.
 
@@ -42,8 +42,14 @@ agente-vagaas/
 
 ---
 
-## Principais Funcionalidades da v1.1
+## Novidades e Melhorias da v1.2
 
+- **LinkedIn Guest Scraper**: Coleta direta de vagas públicas no LinkedIn sem necessidade de autenticação por cookies ou credenciais de conta.
+- **Hospedagem Continuada 24/7 (OCI)**: Guia completo para provisionamento em VPS Always Free da Oracle Cloud operando via `systemd` (Polling interativo sem necessidade de manter o PC local ligado).
+- **Resiliência no Parsing do Perfil Dinâmico**: Otimização nos módulos `tailor.py` e `cover_letter.py` para interpretar dinamicamente campos em formato de `string` bruta ou `dicionário` salvos pelo bot do Telegram.
+- **Sanitização Reforçada na IA**: Filtros nativos para impedir alucinações e exclusão automática de ferramentas de dev puro/QA não cadastradas no perfil mestre.
+
+## Principais Funcionalidades
 ### Cadastro e Gestão Dinâmica de Perfil
 - **Interactive Bot Handler (`/cadastrar_perfil`)**: Conduz um assistente passo a passo pelo Telegram para capturar todos os dados do candidato:
   - Dados Pessoais & Contato (`Cidade, Estado | Telefone | E-mail`)
@@ -107,6 +113,70 @@ agente-vagaas/
 
 ---
 
+## Hospedagem 24/7 na Oracle Cloud (OCI via `systemd`)
+
+Para manter o bot do Telegram respondendo interativamente a qualquer momento sem depender de seu computador local ligado:
+
+1. **Instale os pacotes no servidor Ubuntu da OCI:**
+   ```bash
+   sudo apt update && sudo apt upgrade -y
+   sudo apt install -y python3 python3-pip python3-venv git
+   ```
+2. **Clone o repositório e configure o ambiente:**
+   ```bash
+   git clone [https://github.com/felipe-sre/Agent007-v1.1.git](https://github.com/felipe-sre/Agent007-v1.1.git) agente-vagaas
+   cd agente-vagaas
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
+3. **Crie e configure o arquivo .env:**   
+   ```bash
+   nano .env
+   ```
+   Cole suas variáveis de ambiente:
+   ```
+   GROQ_API_KEY=gsk_sua_chave_groq_aqui
+   SUPABASE_URL=[https://seu-projeto.supabase.co](https://seu-projeto.supabase.co)
+   SUPABASE_KEY=sua_chave_anon_ou_service_role
+   GMAIL_USER=seu_email@gmail.com
+   GMAIL_APP_PASSWORD=sua_senha_de_aplicativo_gmail
+   NOTIFY_EMAIL=seu_email@gmail.com
+   SERPAPI_KEY=sua_chave_serpapi_aqui
+   TELEGRAM_BOT_TOKEN=seu_token_bot_telegram
+   TELEGRAM_CHAT_ID=seu_chat_id_telegra
+   ```
+4. **Crie o serviço systemd para inicialização automática:**
+   ```bash
+   sudo nano /etc/systemd/system/agent007-bot.service
+   ```
+   Cole o conteúdo abaixo:
+   ```Ini, TOML
+   [Unit]
+   Description=Bot Telegram Agent007 v1.2
+   After=network.target
+
+   [Service]
+   Type=simple
+   User=ubuntu
+   WorkingDirectory=/home/ubuntu/agente-vagaas
+   ExecStart=/home/ubuntu/agente-vagaas/.venv/bin/python modules/telegram_bot.py
+   Restart=always
+   RestartSec=10
+   Environment=PYTHONUNBUFFERED=1
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+5. **Inicie e ative o serviço:**
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable agent007-bot
+   sudo systemctl start agent007-bot
+   ```   
+
+---
 ## Configuração do Banco de Dados no Supabase
 
 Execute o arquivo **`schema_supabase.sql`** no **SQL Editor** do seu painel Supabase (https://supabase.com/dashboard):
@@ -207,7 +277,7 @@ TELEGRAM_CHAT_ID=seu_chat_id_telegram
 
 ## Comandos Interativos do Telegram
 
-Interaja com o agente diretamente pelo aplicativo do Telegram:
+Interaja com o agente diretamente pelo aplicativo do Telegram (Primeiro **/cadastrar_perfil**, depois **/buscar** por uma vaga):
 
 - **`/start`**: Inicia o diálogo com o agente.
 

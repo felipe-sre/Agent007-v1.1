@@ -18,7 +18,7 @@ def gerar_arquivo_carta_apresentacao(vaga_info: dict, analise_ia: dict, perfil_b
 
     nome = perfil_base.get("nome", "Candidato") if perfil_base else "Candidato"
     
-    # Tratamento para linha de contato v1.1 ou dicionário antigo
+    # Tratamento para linha de contato dicionário antigo
     if perfil_base and perfil_base.get("contato_str"):
         info_contato = perfil_base.get("contato_str")
     else:
