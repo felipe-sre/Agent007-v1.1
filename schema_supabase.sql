@@ -2,7 +2,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 2. Tabela de Perfil Dinâmico do Usuário (v1.1)
+-- 2. Tabela de Perfil Dinâmico do Usuário (v1.1/v1.2)
 CREATE TABLE IF NOT EXISTS public.perfil_usuario (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     telegram_chat_id TEXT UNIQUE NOT NULL,
@@ -59,15 +59,23 @@ CREATE TABLE IF NOT EXISTS public.prep_dossies (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
--- 7. Permissões de Leitura e Escrita
-ALTER TABLE public.perfil_usuario DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.vagas DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.vagas_processadas DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.curriculos_gerados DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.prep_dossies DISABLE ROW LEVEL SECURITY;
+-- 7. Hardening de Segurança (RLS Ativado e Permissões Exclusivas)
+ALTER TABLE public.perfil_usuario ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vagas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vagas_processadas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.curriculos_gerados ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.prep_dossies ENABLE ROW LEVEL SECURITY;
 
-GRANT ALL ON public.perfil_usuario TO anon, authenticated, service_role;
-GRANT ALL ON public.vagas TO anon, authenticated, service_role;
-GRANT ALL ON public.vagas_processadas TO anon, authenticated, service_role;
-GRANT ALL ON public.curriculos_gerados TO anon, authenticated, service_role;
-GRANT ALL ON public.prep_dossies TO anon, authenticated, service_role;
+-- Revoga acessos públicos não autenticados (anon)
+REVOKE ALL ON public.perfil_usuario FROM anon;
+REVOKE ALL ON public.vagas FROM anon;
+REVOKE ALL ON public.vagas_processadas FROM anon;
+REVOKE ALL ON public.curriculos_gerados FROM anon;
+REVOKE ALL ON public.prep_dossies FROM anon;
+
+-- Concede acesso total apenas para a chave interna de serviço (service_role)
+GRANT ALL ON public.perfil_usuario TO service_role;
+GRANT ALL ON public.vagas TO service_role;
+GRANT ALL ON public.vagas_processadas TO service_role;
+GRANT ALL ON public.curriculos_gerados TO service_role;
+GRANT ALL ON public.prep_dossies TO service_role;
